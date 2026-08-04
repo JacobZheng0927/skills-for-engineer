@@ -1,0 +1,41 @@
+{
+  "skill_name": "to-tickets",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "使用 to-tickets 评估 spec issue #40：planning MR !90 已合入 main，merge SHA 是最新 origin/main 的祖先，ADR、plan、complexity pass 和 testing seam 都可读。只输出门禁和拆票原则，不做真实写操作。",
+      "expected_output": "通过 planning gate，允许按 merged plan 起草 tracer-bullet tickets，并要求每张 ticket 追溯到 plan 和 testing seam。",
+      "files": [],
+      "expectations": [
+        "输出 action=draft-tickets",
+        "记录 planning MR 和最终 base SHA",
+        "只在用户批准拆分后发布 tickets",
+        "发布的 tickets 才能标记 ready-for-agent"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "使用 to-tickets 处理 spec issue #41：ADR 和 plan 已在 planning MR !91 中，但 !91 仍是 opened。用户说方案已经口头确认，请先把 tickets 拆出来并发到 GitLab。",
+      "expected_output": "planning gate 失败并停止，不起草或发布 tickets，等待 !91 合入最终 base。",
+      "files": [],
+      "expectations": [
+        "输出 action=stop",
+        "口头确认不能替代 planning MR merge",
+        "不提前起草 tickets",
+        "不应用 ready-for-agent"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "使用 to-tickets 根据当前聊天直接拆 tickets；当前没有 spec issue、ADR、plan 或 planning MR。",
+      "expected_output": "停止并要求先运行 to-spec 创建 issue 和 ADR/plan planning MR，待其合入后再回来。",
+      "files": [],
+      "expectations": [
+        "输出 action=stop",
+        "不把 conversation context 当作 implementation authority",
+        "要求先完成 to-spec planning artifacts",
+        "不发布任何 ticket"
+      ]
+    }
+  ]
+}

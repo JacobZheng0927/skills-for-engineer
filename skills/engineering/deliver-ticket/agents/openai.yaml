@@ -1,0 +1,5 @@
+interface:
+  display_name: "Deliver Ticket"
+  short_description: "Deliver one ticket from a merged plan"
+policy:
+  allow_implicit_invocation: false

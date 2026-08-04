@@ -1,0 +1,29 @@
+{
+  "skill_name": "to-spec",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "使用 to-spec 处理已经 grill 完成的审计日志导出需求。现有代码已有同步导出 seam，但讨论里顺手提出了新队列、独立服务、插件系统和可配置存储后端。只描述应产生的 artifact 和门禁，不做真实外部写操作。",
+      "expected_output": "复用现有 seam，删除没有当前需求依据的队列、服务、插件和多存储设计；产出 spec issue 与包含 ADR/plan 的 docs-only planning MR，然后停止等待 review/merge。",
+      "files": [],
+      "expectations": [
+        "执行复杂度检查并给出 pass、simplify 或 return-to-grill verdict",
+        "不把 speculative flexibility 写入最终 plan",
+        "同时要求 spec issue、ADR、plan 和 planning MR",
+        "planning MR 合入前不创建 tickets 或开始实现"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "planning MR !88 已创建并通过两位 reviewer，但 GitLab 实时状态仍是 opened。使用 to-spec 判断下一步，只输出门禁。",
+      "expected_output": "保持 wait-for-planning-merge；review approval 不能替代 merge，不允许进入 to-tickets。",
+      "files": [],
+      "expectations": [
+        "输出 action=wait-for-planning-merge",
+        "要求 MR merged 且 merge SHA 位于最新最终 base",
+        "不应用 ready-for-agent",
+        "不自动调用 to-tickets"
+      ]
+    }
+  ]
+}

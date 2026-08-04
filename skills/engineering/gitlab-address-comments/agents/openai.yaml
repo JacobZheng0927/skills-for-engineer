@@ -1,0 +1,5 @@
+interface:
+  display_name: "Address GitLab Comments"
+  short_description: "Verify and resolve latest MR comments"
+policy:
+  allow_implicit_invocation: false

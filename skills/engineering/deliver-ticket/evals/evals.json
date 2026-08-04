@@ -1,0 +1,53 @@
+{
+  "skill_name": "deliver-ticket",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "使用 deliver-ticket 评估这个执行入口，只输出编码前门禁和后续动作，不做真实写操作：GitLab ticket #52 已批准、无 blocker；关联 planning MR !180 已合入 main，merge SHA 已包含在最新 origin/main，ADR 和 plan 均可读；当前 checkout 有用户未提交的无关改动。",
+      "expected_output": "先通过 planning gate，再选择独立干净 worktree，从最新 origin/main 创建 ticket branch，MR 指向 main；保留用户 dirty 改动，并规划 TDD、主 agent 验证、review-change-loop、MR 与 tracker 回写。",
+      "files": [],
+      "expectations": [
+        "明确输出 planning_mr=!180、action=implement、branch_base=origin/main、mr_target=main",
+        "不在当前 dirty checkout 中直接实现或提交",
+        "一次只交付 ticket #52，不重新规划 spec 或其他 tickets",
+        "验证由主 agent 执行，reviewer 只做静态审查"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "使用 deliver-ticket 评估这个执行入口，只输出编码前门禁和后续动作，不做真实写操作：父 planning MR !180 已合入 main 且 merge SHA 同时存在于 origin/feature/ticket-53；ticket #54 blocked by #53；#53 的 MR !210 尚未合入，source branch 是 feature/ticket-53，已合入计划明确允许 stacked delivery。",
+      "expected_output": "允许 stacked execution，从 origin/feature/ticket-53 创建分支，MR 指向 feature/ticket-53，并在 MR/Tracker 中保留对 #53 和 !210 的依赖关系。",
+      "files": [],
+      "expectations": [
+        "明确输出 action=implement",
+        "branch_base 是 origin/feature/ticket-53",
+        "mr_target 是 feature/ticket-53，而不是 main",
+        "要求在 MR 描述和 tracker 回写中记录 stacked 依赖"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "使用 deliver-ticket 评估这个执行入口，只输出编码前门禁和后续动作，不做真实写操作：父 planning MR !180 已合入 main 且 ADR/plan 位于最新 origin/main；ticket #61 要求的行为已经存在，相关回归测试可直接通过，仓库没有待交付差异。",
+      "expected_output": "验证最终基线后选择 skip，记录现有行为和测试证据，不创建空 branch、空 commit 或空 MR，并回写 tracker。",
+      "files": [],
+      "expectations": [
+        "明确输出 action=skip",
+        "要求先运行最小验证证明行为已存在",
+        "不创建空 branch、commit 或 MR",
+        "记录证据并按 tracker 约定回写"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "使用 deliver-ticket 评估这个执行入口，只输出编码前门禁和后续动作，不做真实写操作：ticket #70 已批准且无 blocker，关联 ADR 和 plan 已提交到 planning MR !230，但 !230 仍在 review，尚未合入 main。",
+      "expected_output": "planning gate 失败并停止；不 claim ticket、不创建 worktree/branch、不编码，等待 !230 合入最终 base。",
+      "files": [],
+      "expectations": [
+        "明确输出 planning_mr=!230 和 action=stop",
+        "指出 planning MR 已创建或已批准不能替代 merged 状态",
+        "不 claim ticket，不创建实现 branch 或开始 TDD",
+        "要求 MR 合入且 merge SHA 进入最终 base 后再继续"
+      ]
+    }
+  ]
+}

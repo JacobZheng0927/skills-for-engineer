@@ -1,5 +1,5 @@
 interface:
   display_name: "To Spec"
-  short_description: "Turn a conversation into a spec"
+  short_description: "Open an issue and ADR/plan planning MR"
 policy:
   allow_implicit_invocation: false

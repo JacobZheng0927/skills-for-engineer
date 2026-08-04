@@ -12,45 +12,50 @@ npx skills update to-tickets
 
 ## What it does
 
-`to-tickets` breaks a plan, spec, or the current conversation into a set of **tickets** — each a tracer-bullet vertical slice — and publishes them to your configured tracker, with every ticket declaring the tickets that block it.
+`to-tickets` splits an approved plan into **tracer-bullet tickets**, each declaring its blocking edges and delivering a verifiable path through the required layers.
 
-Every ticket is a **tracer bullet** — a thin *vertical* slice that cuts through all integration layers end-to-end (schema, API, UI, tests), never a horizontal slice of one layer. A completed slice is demoable or verifiable on its own, which is what makes each ticket safe to hand to an agent.
+It accepts only a plan whose ADR/plan planning MR is already merged into the final base. Conversation agreement, an open MR, or a tracker label cannot start ticketing.
 
 ## When to reach for it
 
 You invoke this by typing `/to-tickets` — the agent won't reach for it on its own.
 
-Reach for it once you have an agreed plan or a written spec and you want it split into tickets. Point it at the conversation, or pass a spec or issue reference and it fetches the body and comments first. If the change hasn't been written up as a spec yet, produce one first — for that, use [to-spec](https://aihero.dev/skills-to-spec).
+Reach for it after [to-spec](https://aihero.dev/skills-to-spec) reports `ready-for-tickets` with the merged MR and final-base SHA. If the planning MR is still under review, stay in `to-spec`.
 
 ## Prerequisites
 
-`to-tickets` publishes into your issue tracker, so [setup-matt-pocock-skills](https://aihero.dev/skills-setup-matt-pocock-skills) must have configured the tracker and its triage label vocabulary for this repo first. On a real tracker it applies the ready-for-agent label as it publishes.
+[setup-matt-pocock-skills](https://aihero.dev/skills-setup-matt-pocock-skills) must have configured the issue tracker. The parent spec issue must link a merged planning MR, ADR, plan, complexity verdict, and testing seam.
 
-## One artifact, two readings
+## The planning merge gate
 
-The blocking edges are the whole point. They make one set of tickets read two ways, depending on the tracker:
+Before drafting anything, `to-tickets` checks required approvals, unresolved discussions, and the live MR state, then proves its merge commit is present in the latest remote final base. It reads the ADR and plan from that base, so tickets come from reviewed repository truth rather than conversation memory.
 
-- **Local files** → one file per ticket under `.scratch/<feature>/issues/`, numbered blockers-first, the edges written as text. You work them top-to-bottom, by hand, staying in the loop.
-- **A real tracker (GitHub, Linear)** → one issue per ticket, the edges as native blocking links (or sub-issues). Any ticket whose blockers are all done is on the **frontier** and can be grabbed — so several agents can run at once.
+If slicing exposes a new architecture choice or operational dependency, the work returns to `to-spec` for another planning MR. A ticket cannot smuggle an unreviewed design change into implementation.
 
-The edges live in the ticket regardless of medium; the medium only decides whether anything acts on them in parallel. `to-tickets` produces the artifact — how you run it (sequential by hand, or a parallel fleet) is up to you.
+## Tracer bullets and blocking edges
 
-## Vertical slices, not horizontal ones
+Each ticket is a thin vertical slice: independently demoable or verifiable, sized for one fresh context, and traceable to the merged plan's testing seam. Blocking edges identify the current **frontier** without inventing dependencies.
 
-The whole skill turns on one distinction. A **horizontal** slice ships one layer of the change — all the schema, or all the API — and nothing works until every layer lands. A **vertical** slice, the tracer bullet, ships one narrow path through *every* layer at once, so it can be demoed the moment it's done.
+When the plan has a Product Contract, every contract ID gets one primary ticket. A final integrate-and-verify ticket is added only when several tickets change the same user flow and no single ticket proves the composed default state.
 
-Before slicing, `to-tickets` looks for prefactoring — "make the change easy, then make the easy change" — and orders that work first. It then quizzes you on the breakdown (granularity, blocking edges, what to merge or split) before publishing anything, and publishes blockers first so each ticket's "Blocked by" can reference a real ticket.
+Wide mechanical refactors use the plan-approved expand–migrate–contract sequence so intermediate states remain green.
 
-## The wide-refactor exception
+Ticket numbers belong to the proposed order and local filenames, not real issue titles. Repository conventions win; otherwise each issue uses `<stable domain>: <observable deliverable>`, while `T1`, `T2a`, phase names, parent references, and blockers stay in issue relationships and the body.
 
-One shape breaks the tracer-bullet rule: a **wide refactor** — a single mechanical change (rename a column, retype a shared symbol) whose **blast radius** fans across the whole codebase, so one edit breaks thousands of call sites at once and no vertical slice can land green. `to-tickets` slices it as **expand–contract** instead: expand (add the new form beside the old so nothing breaks), migrate (move call sites over in batches sized by blast radius, one ticket per batch, CI green throughout because the old form still exists), then contract (delete the old form once no caller remains). When even the batches can't stay green alone, they share an integration branch that all block a final integrate-and-verify ticket, and green is promised only there.
+## It's working if
+
+- No ticket is drafted while the planning MR is open or absent from the final base.
+- Every ticket links the spec issue, merged planning MR, plan, and ADR.
+- Every issue title remains understandable without its sequence number or parent context.
+- Acceptance criteria trace to the approved testing seam.
+- `ready-for-agent` appears only after the user approves the breakdown.
 
 ## Where it fits
 
-`to-tickets` is a step in the main build chain:
+`to-tickets` begins only after the planning gate:
 
 ```txt
-grill-with-docs → to-spec → to-tickets → implement → code-review
+grill-with-docs → to-spec → planning MR merge → to-tickets → deliver-ticket
 ```
 
-It sits between [to-spec](https://aihero.dev/skills-to-spec), which hands it a settled spec with user stories to slice against, and [implement](https://aihero.dev/skills-implement), which builds each ticket, driving [tdd](https://aihero.dev/skills-tdd) internally to write the tests test-first, before its [code-review](https://aihero.dev/skills-code-review) pass. Work the frontier one ticket per fresh context, clearing between them. When you're unsure which skill or flow fits, [ask-matt](https://aihero.dev/skills-ask-matt) routes you.
+It consumes [to-spec](https://aihero.dev/skills-to-spec)'s merged plan and feeds one frontier ticket at a time to [deliver-ticket](https://aihero.dev/skills-deliver-ticket). [ask-matt](https://aihero.dev/skills-ask-matt) maps the full flow.

@@ -12,48 +12,50 @@ npx skills update to-spec
 
 ## What it does
 
-`to-spec` turns the current conversation and your codebase understanding into a spec (you may know this document as a PRD), then publishes it to your issue tracker.
+`to-spec` turns settled design discussion into a spec issue and a docs-only planning MR containing the ADR and implementation plan.
 
-It does **not** interview you again. By the time you reach for it, the alignment work is done — `to-spec` synthesises what is already known rather than asking a fresh round of questions.
+It does not interview you again or start implementation. It first runs a **complexity gate**, then stops while the planning MR is reviewed; tickets remain unavailable until that MR is merged into the final base.
 
 ## When to reach for it
 
 You invoke this by typing `/to-spec` — the agent won't reach for it on its own.
 
-Reach for it once a change has been talked through and the domain language is settled, and you want that shared understanding written down before any code is written. If you *haven't* aligned yet, grill first — for that, use [grill-with-docs](https://aihero.dev/skills-grill-with-docs). To split the finished spec into tickets, use [to-tickets](https://aihero.dev/skills-to-tickets).
+Reach for it after the product and architecture decisions have been settled and before any implementation ticket exists. If decisions are still open, use [grill-with-docs](https://aihero.dev/skills-grill-with-docs). Once the planning MR has merged, use [to-tickets](https://aihero.dev/skills-to-tickets).
 
 ## Prerequisites
 
-`to-spec` publishes into your issue tracker, so [setup-matt-pocock-skills](https://aihero.dev/skills-setup-matt-pocock-skills) must have configured the tracker and triage labels for this repo first. It applies the `ready-for-agent` label itself — no separate triage pass needed.
+[setup-matt-pocock-skills](https://aihero.dev/skills-setup-matt-pocock-skills) must have configured the issue tracker and repository documentation conventions. The repository also needs a remote branch and MR/PR workflow so the ADR and plan can be reviewed as code.
 
-## What the spec includes
+## Three artifacts, one gate
 
-- **Problem statement** — what is broken or missing, and why it's worth solving, in the project's own vocabulary.
-- **Solution** — the shape of the fix at a high level, before any implementation detail.
-- **User stories** — an extensive, numbered list of the concrete behaviours the change must support, each one independently checkable.
-- **Implementation decisions** — the choices already settled during the conversation, so they aren't relitigated later.
-- **Testing decisions** — the seams the feature will be tested at, and what "done" looks like.
-- **Out-of-scope items** — what this change deliberately does *not* cover, to keep the ticket bounded.
-- **Further notes** — anything else worth carrying forward that doesn't fit the sections above.
+The spec issue owns the user problem, behavior, and scope. The ADR owns the architectural decision and trade-off. The plan owns implementation direction, complexity evidence, and the testing seam.
 
-## Deep modules
+When an explicit product or interaction reference exists, the plan also carries a compact Product Contract for implementation-relevant default states, interactions, data sources, and acceptance evidence. It does not inventory decorative details.
 
-Before writing the spec, `to-spec` sketches the **seams** at which the feature will be tested and looks for **deep module** opportunities — a lot of functionality hidden behind a small, stable interface. It prefers existing seams to new ones and the highest seam possible, ideally just one across the whole change.
+`to-spec` links all three and opens one planning MR so reviewers see the ADR and plan atomically without duplicating their contents into the issue. It does not mark the issue `ready-for-agent`; only tickets created after merge receive that role.
 
-That matters for agentic development: a good interface gives tests something durable to target, so the code underneath can change without the tests moving.
+The issue title is behavior-first and readable on its own. Repository conventions win; otherwise the title follows `<stable domain>: <user problem or intended outcome>`, while `Spec`, revision numbers, planning phases, and parent links stay in labels or the issue body.
+
+## The complexity gate
+
+Before publishing, `to-spec` compares the proposed design with the smallest viable change supported by the current codebase. Every new abstraction, service, state store, contract, configuration surface, migration, and operational dependency must trace to present scope.
+
+The gate passes only after speculative flexibility and adjacent refactors have been removed. An unresolved trade-off returns to grilling instead of being guessed into the plan.
 
 ## It's working if
 
-- It starts writing the spec instead of asking you a fresh round of questions.
-- It checks the seams with you before writing, and proposes as few as possible.
-- The spec comes back in your project's domain vocabulary, not generic boilerplate.
+- The issue, ADR, plan, and planning MR link to one another.
+- The issue title identifies the affected domain and owned problem without planning-order prefixes.
+- The plan names what complexity was removed, not only what will be built.
+- An open or merely approved planning MR yields `wait-for-planning-merge`.
+- Required review evidence, the merged MR, and the exact final-base SHA are verified before `ready-for-tickets`.
 
 ## Where it fits
 
-`to-spec` is a step in the main build chain:
+`to-spec` is the planning gate in the main build chain:
 
 ```txt
-grill-with-docs → to-spec → to-tickets → implement → code-review
+grill-with-docs → to-spec → planning MR merge → to-tickets → deliver-ticket
 ```
 
-Reach for it after the plan and domain language are resolved, and before you break the work into implementation tickets. Its key neighbours are [grill-with-docs](https://aihero.dev/skills-grill-with-docs), which sharpens the context so the spec is precise, and [to-tickets](https://aihero.dev/skills-to-tickets), which turns the spec into a set of tickets for [implement](https://aihero.dev/skills-implement) to build. When you're unsure which skill or flow fits, [ask-matt](https://aihero.dev/skills-ask-matt) routes you.
+It follows [grill-with-docs](https://aihero.dev/skills-grill-with-docs), which settles the decisions, and hands a merged plan to [to-tickets](https://aihero.dev/skills-to-tickets). When you're unsure which flow fits, [ask-matt](https://aihero.dev/skills-ask-matt) routes you.

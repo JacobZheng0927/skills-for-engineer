@@ -1,83 +1,117 @@
 ---
 name: to-tickets
-description: Break a plan, spec, or the current conversation into a set of tracer-bullet tickets, each declaring its blocking edges, published to the configured tracker — edges as text in one file per ticket locally, or native blocking links on a real tracker.
+description: Break an approved plan into tracer-bullet tickets only after its ADR/plan merge request is merged into the final base.
 disable-model-invocation: true
 ---
 
 # To Tickets
 
-Break a plan, spec, or conversation into a set of **tickets** — tracer-bullet vertical slices, each declaring the tickets that **block** it.
+Break an approved plan into **tickets** — tracer-bullet vertical slices, each declaring the tickets that **block** it.
 
-The issue tracker and triage label vocabulary should have been provided to you — run `/setup-matt-pocock-skills` if not.
+This skill starts only after `/to-spec` has produced a spec issue and a planning MR containing the ADR and plan, and that MR has merged into the final base. Conversation context or an open planning MR is not an implementation authority.
 
-## Process
+The issue tracker and triage label vocabulary should have been provided by `/setup-matt-pocock-skills`.
 
-### 1. Gather context
+## 1. Pass the planning merge gate
 
-Work from whatever is already in the conversation context. If the user passes a reference (a spec path, an issue number or URL) as an argument, fetch it and read its full body and comments.
+Resolve the spec issue, planning MR, plan path, ADR path, final target branch, and merge SHA from the user's reference and tracker links. Read the complete issue, comments, MR, plan, and ADR.
 
-### 2. Explore the codebase (optional)
+Fetch the latest remote final base and verify live evidence:
 
-If you have not already explored the codebase, do so to understand the current state of the code. Ticket titles and descriptions should use the project's domain glossary vocabulary, and respect ADRs in the area you're touching.
+- the planning MR state is merged;
+- required approvals/checks passed and no unresolved discussion changes the approved plan;
+- its declared target is the final base;
+- the merge commit is an ancestor of the latest remote final base;
+- the linked ADR and plan exist at that base;
+- the plan still carries a `pass` complexity verdict and a confirmed testing seam.
 
-Look for opportunities to prefactor the code to make the implementation easier. "Make the change easy, then make the easy change."
+Output before drafting:
 
-### 3. Draft vertical slices
+`spec_issue=<id> planning_mr=<id> planning_base=<branch>@<sha> action=<draft-tickets|stop> reason=<一句话>`
+
+Use `action=stop` when the MR is open, closed without merge, missing required review evidence, merged to another target, absent from the latest final base, missing its ADR/plan, or no longer has a valid complexity/testing decision. Do not draft or publish tickets before this gate passes.
+
+## 2. Explore the approved implementation surface
+
+Read the current codebase to understand the implementation surface without reopening the approved architecture. Use the project's glossary vocabulary and the merged ADR/plan.
+
+Look for prefactoring that makes the approved change easier: "make the change easy, then make the easy change." Prefactoring must preserve the plan's boundaries and remain independently verifiable.
+
+If ticketing reveals a new architectural choice, public contract, operational dependency, or abstraction not approved by the merged plan, stop and return to `/to-spec` for a new planning MR. Do not hide a design change inside a ticket.
+
+## 3. Draft vertical slices
 
 Break the work into **tracer bullet** tickets.
 
 <vertical-slice-rules>
 
-- Each slice cuts a narrow but COMPLETE path through every layer (schema, API, UI, tests) — vertical, NOT a horizontal slice of one layer
-- A completed slice is demoable or verifiable on its own
-- Each slice is sized to fit in a single fresh context window
-- Any prefactoring should be done first
+- Each slice cuts a narrow but COMPLETE path through every required layer — vertical, not a horizontal slice of one layer.
+- A completed slice is demoable or verifiable on its own.
+- Each slice fits in a single fresh context window.
+- Each acceptance criterion traces to the merged plan and testing seam.
+- Any approved prefactoring comes first.
 
 </vertical-slice-rules>
 
-Give each ticket its **blocking edges** — the other tickets that must complete before it can start. A ticket with no blockers can start immediately.
+Give each ticket its **blocking edges**. A ticket with no blockers can start immediately.
 
-**Wide refactors are the exception to vertical slicing.** A **wide refactor** is one mechanical change — rename a column, retype a shared symbol — whose **blast radius** fans across the whole codebase, so a single edit breaks thousands of call sites at once and no vertical slice can land green. Don't force it into a tracer bullet; sequence it as **expand–contract**. First expand: add the new form beside the old so nothing breaks. Then migrate the call sites over in batches sized by blast radius (per package, per directory), each batch its own ticket blocked by the expand, keeping CI green batch to batch because the old form still exists. Finally contract: delete the old form once no caller remains, in a ticket blocked by every migrate batch. When even the batches can't stay green alone, keep the sequence but let them share an integration branch that all block a final integrate-and-verify ticket — green is promised only there.
+If the plan has a Product Contract, assign every contract ID to one primary ticket and verify there are no omissions before asking for approval. Put the owned IDs in that ticket's plan trace. When several tickets change the same user flow and no single ticket's testing seam proves the composed default state, add one final integrate-and-verify ticket; otherwise do not add one.
 
-### 4. Quiz the user
+**Wide refactors are the exception to vertical slicing.** Sequence a single mechanical change with a wide blast radius as expand–migrate–contract: add the new form beside the old, migrate callers in green batches, then delete the old form after every migration completes. If batches cannot stay green independently, use the integration branch already approved by the plan and add a final integrate-and-verify ticket.
+
+### Ticket title gate
+
+The numbered breakdown already communicates sequence. A ticket title instead names the independently deliverable behavior, so it stays useful in search results, notifications, commit/MR references, and a future backlog where the original ordering is no longer visible.
+
+- Follow explicit repository or tracker title conventions first, then check recent comparable issues for stable domain vocabulary.
+- Without a repository-specific format, use `<stable domain>: <observable deliverable>`. Use one concrete result that can be traced to the merged plan.
+- Do not prefix a real issue title with `T1`, `T2a`, `T4b`, a list number, `Phase`, a parent issue number, or a blocker. Keep ordering and blocking edges in the numbered proposal, native issue relationships, and the `Blocked by` section.
+- Do not use MR-style `feat(scope):` / `fix(scope):` prefixes unless the repository explicitly requires them for issues. Issue labels and the body carry work type; the title carries the problem or outcome.
+- Avoid titles that only name an implementation layer, file, class, migration step, or internal codename. Read each title without its parent context and confirm that a maintainer can tell what area changes and what becomes possible.
+
+## 4. Quiz the user
 
 Present the proposed breakdown as a numbered list. For each ticket, show:
 
-- **Title**: short descriptive name
-- **Blocked by**: which other tickets (if any) must complete first
-- **What it delivers**: the end-to-end behaviour this ticket makes work
+- **Title** — the exact behavior-first issue title, without the list number or dependency prefix
+- **Blocked by**
+- **What it delivers**
+- **Plan trace** — the approved behavior, Product Contract IDs if present, and testing seam it satisfies
 
-Ask the user:
+Ask whether the granularity and blocking edges are correct and whether any tickets should merge or split. Iterate until the user approves.
 
-- Does the granularity feel right? (too coarse / too fine)
-- Are the blocking edges correct — does each ticket only depend on tickets that genuinely gate it?
-- Should any tickets be merged or split further?
+Approval may refine slicing, but it cannot broaden the merged plan. A scope or architecture change returns to `/to-spec`.
 
-Iterate until the user approves the breakdown.
+## 5. Publish the tickets
 
-### 5. Publish the tickets to the configured tracker
+Publish approved tickets in dependency order:
 
-Publish the approved tickets. **How** depends on the tracker `/setup-matt-pocock-skills` configured — the tickets are the same either way, only the shape of the blocking edges changes:
+- **Local files** → one file per ticket under `.scratch/<feature-slug>/issues/<NN>-<slug>.md`; the number belongs to the filename and dependency proposal, not the document title.
+- **A real issue tracker** → one issue per ticket using the exact approved behavior-first title, with native blocking relationships when available and textual blocker references otherwise.
 
-- **Local files** → write one file per ticket under `.scratch/<feature-slug>/issues/<NN>-<slug>.md`, numbered from `01` in dependency order (blockers first). Each file's "Blocked by" lists the numbers/titles it depends on. Use the per-ticket file template below — one ticket per file, never a single combined file.
-- **A real issue tracker (GitHub, Linear, …)** → publish one issue per ticket in dependency order (blockers first) so each ticket's blocking edges can reference real identifiers. Use the platform's native blocking / sub-issue relationship where it has one; otherwise set each ticket's "Blocked by" to the blocking issues. Apply the `ready-for-agent` triage label unless instructed otherwise — the tickets are agent-grabbable by construction.
+Each ticket must link the parent spec issue, merged planning MR, plan, and relevant ADR. Apply `ready-for-agent` only now: the planning merge gate and ticket review have both passed.
 
-Work the **frontier**: any ticket whose blockers are all done. For a purely linear chain that means top to bottom.
+**Tickets must be linked back to the parent spec issue.** When the tracker supports native issue links, create them so the parent issue's linked-issues section lists every ticket. Otherwise add a "Related tickets" or "Implementation tickets" section to the parent issue body listing each ticket. Do not leave the parent issue unaware of its children.
 
-Do NOT close or modify any parent issue.
+Do not close or modify the parent spec issue's core scope; adding the ticket list is allowed and required.
+
+After publishing, read every issue back and verify its persisted title, parent links, blocking edges, and `ready-for-agent` state. Also verify the parent issue's linked-issues section or body references all published tickets. Correct title drift before reporting the frontier.
 
 <local-ticket-template>
 
-# <NN> — <Ticket title>
+# <Ticket title>
 
-**What to build:** the end-to-end behaviour this ticket makes work, from the user's perspective — not a layer-by-layer implementation list.
+**Parent plan:** <spec issue, merged planning MR, plan, and ADR references>
 
-**Blocked by:** the numbers/titles of the tickets that gate this one, or "None — can start immediately".
+**What to build:** the end-to-end behavior this ticket makes work.
+
+**Blocked by:** the tickets that genuinely gate this one, or "None — can start immediately".
 
 **Status:** ready-for-agent
 
-- [ ] Acceptance criterion 1
-- [ ] Acceptance criterion 2
+- [ ] Acceptance criterion traced to the merged plan
+- [ ] Owned Product Contract IDs covered, if present
+- [ ] Acceptance evidence at the approved testing seam
 
 </local-ticket-template>
 
@@ -85,21 +119,22 @@ Do NOT close or modify any parent issue.
 
 ## Parent
 
-A reference to the parent issue on the tracker (if the source was an existing issue, otherwise omit this section).
+The spec issue, merged planning MR, plan, and relevant ADR.
 
 ## What to build
 
-The end-to-end behaviour this ticket makes work, from the user's perspective — not layer-by-layer implementation.
+The end-to-end behavior this ticket makes work.
 
 ## Acceptance criteria
 
-- [ ] Criterion 1
-- [ ] Criterion 2
+- [ ] Criterion traced to the merged plan
+- [ ] Owned Product Contract IDs covered, if present
+- [ ] Acceptance evidence at the approved testing seam
 
 ## Blocked by
 
-- A reference to each blocking ticket, or "None — can start immediately".
+- Each blocking ticket, or "None — can start immediately".
 
 </issue-template>
 
-In either form, avoid specific file paths or code snippets — they go stale fast. Exception: if a prototype produced a snippet that encodes a decision more precisely than prose can (state machine, reducer, schema, type shape), inline it and note briefly that it came from a prototype. Trim to the decision-rich parts — not a working demo, just the important bits.
+Avoid implementation file paths or working code snippets that will age quickly. A short prototype-derived decision shape may be included only when it is already part of the merged plan.

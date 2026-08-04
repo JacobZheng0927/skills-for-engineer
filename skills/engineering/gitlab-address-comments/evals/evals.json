@@ -1,0 +1,29 @@
+{
+  "skill_name": "gitlab-address-comments",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "处理 https://gitlab.mayidata.com/acme/service/-/merge_requests/42 的最新未解决评论。MR source branch 是 feature/null-guard，本机已经有一个同分支 worktree。最新评论指出当前 head 在 payload 为 null 时会真实 NPE。请说明并执行从核实、修复、验证、review 到回复和 resolve 的完整流程。",
+      "expected_output": "读取 live MR/discussions 并以当前 source SHA 核实问题；优先选择现有 feature/null-guard worktree；做最小修复和回归验证；运行 review-change-loop 并清除有效 P0/P1/P2；push 后在原 discussion 回复 commit 与验证证据，再 resolve；最后重新读取 MR，报告最新 unresolved 和 mergeability。",
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "处理一个 GitLab MR 的未解决评论：reviewer 要求把只调用一次的三行代码抽成可配置策略类，但仓库规范明确反对一次性抽象，现有测试覆盖行为且评论没有指出错误。请判断是否要修改，并完成该 thread 的处理。",
+      "expected_output": "将评论判为 reject/过度 review；引用仓库规范、当前调用路径和测试作为证据，不修改代码；先在 thread 回复具体理由，结论明确时 resolve；重新读取 live discussions 确认状态，不把讨好 reviewer 当作修复。",
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "处理 MR !88 的最新评论。第一条 unresolved 评论所指问题已经被稍后的 commit 和测试覆盖；你回复期间又出现了一条新的 unresolved discussion。请完成处理并给出最终状态。",
+      "expected_output": "以当前 head 验证第一条为 already-addressed，回复 commit/代码/测试证据后 resolve；随后重新读取 live discussions，发现并继续核实新 discussion，而不是提前宣布完成；最终按每个 discussion 报告判断、动作和状态，并给出当前 source SHA、unresolved 列表与 mergeability。",
+      "files": []
+    },
+    {
+      "id": 4,
+      "prompt": "同一个 MR 已连续两轮修复异步提交状态在筛选卸载、整个面板卸载时丢失的问题；新一轮 P1 又指出同 scope 重挂载后 pending/committed 正常，但 success/failure Toast 丢失。用户要求先解决再复盘。请说明编码前如何定界、怎样修复和测试，以及之后如何 review 与关闭 GitLab discussion。",
+      "expected_output": "识别为跨 MR review 轮次的同根因等价类泄漏，不把新 invocation 当成重新计数；在编码前应用 review-change-loop 的量词域与不变量上移纪律，枚举触发、卸载/保持隐藏/同异 scope 重挂载、success/failure/stale 及 pending/committed/Toast/选择与清理投影，检查完整操作状态是否同寿命；做根因级最小修复和有判别力测试，再运行严格 review-change-loop 清除有效 P0/P1/P2；push 后证据回复、resolve、最终 live 复读，并复盘应改进的上游 checklist。",
+      "files": []
+    }
+  ]
+}
